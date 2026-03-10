@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Liveness Login System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .dashboard-container {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 30px;
+            background: #1e1e1e;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .success-icon {
+            font-size: 60px;
+            color: #4CAF50;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="dashboard-container">
+        <div class="success-icon">✓</div>
+        <h1>Authentication Successful</h1>
+        <p style="font-size: 1.2rem; color: #aaa; margin: 20px 0;">
+            Welcome to the secure dashboard, <strong>{{ username }}</strong>.
+        </p>
+        <div class="alert success" style="max-width: 400px; margin: 20px auto;">
+            Your identity was verified and Face Anti-Spoofing Liveness checks have passed.
+        </div>
+
+        <a href="/logout?session_id={{ session_id }}" class="btn back-btn"
+            style="display: inline-block; margin-top: 30px; padding: 12px 30px;">Log
+            Out</a>
+    </div>
+
+</body>
+
+</html>

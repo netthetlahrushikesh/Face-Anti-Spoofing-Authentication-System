@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liveness Login System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <div class="login-container">
+        <div class="header">
+            <h2>Secure Login System</h2>
+            <p>A.I. Anti-Spoofing & Face Recognition</p>
+        </div>
+
+        <!-- Error/Success Messages -->
+        {% if error %}
+        <div class="alert error">{{ error }}</div>
+        {% endif %}
+        {% if success %}
+        <div class="alert success">{{ success }}</div>
+        {% endif %}
+
+        <!-- STEP 1: CREDENTIALS (Shown initially) -->
+        {% if not pending_user %}
+        <div id="step-1" class="step-card">
+            {% else %}
+            <div id="step-1" class="step-card" style="display: none;">
+                {% endif %}
+                <h3>Step 1: Credentials</h3>
+                <form method="POST" action="/login">
+                    <div class="input-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" required placeholder="Enter your username">
+                    </div>
+                    <div class="input-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn primary-btn">Verify Password</button>
+                </form>
+                <div class="footer-links">
+                    <a href="/register">Don't have an account? Register</a>
+                </div>
+            </div>
+
+            <!-- STEP 2: FACE VERIFICATION (Shown if password is valid) -->
+            {% if pending_user %}
+            <div id="step-2" class="step-card verification-step">
+                {% else %}
+                <div id="step-2" class="step-card verification-step" style="display: none;">
+                    {% endif %}
+                    <h3>Step 2: Authenticate Identity</h3>
+                    <p>Please look directly at the camera.</p>
+
+                    <div class="webcam-wrapper">
+                        <video id="webcam" autoplay playsinline></video>
+                        <div class="scanning-beam"></div>
+                    </div>
+
+                    <canvas id="canvas" style="display:none;"></canvas>
+                    <p id="status-text" class="status-scanning">Waiting to scan...</p>
+
+                    <form id="verify-form" style="display:none;" method="GET" action="/home">
+                        <input type="hidden" name="session_id" id="session_id_input">
+                    </form>
+
+                    <button id="scan-btn" class="btn scan-btn" onclick="captureAndVerify()">Scan Face Now</button>
+                    <a href="/" class="btn back-btn"
+                        style="text-align:center; display:block; margin-top:10px;">Cancel</a>
+                </div>
+            </div>
+
+            <!-- Only load webcam logic if we are on Step 2 -->
+            {% if pending_user %}
+            <script>
+                const video = document.getElementById('webcam');
+                const canvas = document.getElementById('canvas');
+                const scanBtn = document.getElementById('scan-btn');
+                const statusText = document.getElementById('status-text');
+                const verifyForm = document.getElementById('verify-form');
+                const sessionIdInput = document.getElementById('session_id_input');
+
+                // Start Webcam
+                navigator.mediaDevices.getUserMedia({ video: true })
+                    .then((stream) => {
+                        video.srcObject = stream;
+                    })
+                    .catch((err) => {
+                        console.error("Camera error:", err);
+                        statusText.innerText = "Camera access denied or unavailable.";
+                        statusText.className = "alert error";
+                        scanBtn.disabled = true;
+                    });
+
+                function captureAndVerify() {
+                    scanBtn.disabled = true;
+                    scanBtn.innerText = "Scanning AI...";
+                    statusText.innerText = "Checking Liveness & Identity...";
+                    statusText.className = "status-scanning";
+
+                    // Draw video frame to canvas
+                    const context = canvas.getContext('2d');
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                    // Convert to base64
+                    const imageData = canvas.toDataURL('image/jpeg');
+
+                    // Send to FastAPI /verify_face endpoint
+                    fetch('/verify_face', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            image: imageData,
+                            username: "{{ pending_user }}"
+                        })
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.status === 'success') {
+                                statusText.innerHTML = data.message;
+                                statusText.className = "alert success";
+                                // Delay 2.5 seconds so user can read success message before redirecting
+                                setTimeout(() => {
+                                    sessionIdInput.value = data.session_id;
+                                    verifyForm.submit(); // submit form to /home
+                                }, 2500);
+                            } else {
+                                statusText.innerHTML = data.message;
+                                statusText.className = "alert error";
+                                scanBtn.disabled = false;
+                                scanBtn.innerText = "Try Again";
+                            }
+                        })
+                        .catch((error) => {
+                            console.error("Verification error:", error);
+                            statusText.innerText = "Network error. Server unreachable.";
+                            statusText.className = "alert error";
+                            scanBtn.disabled = false;
+                            scanBtn.innerText = "Try Again";
+                        });
+                }
+            </script>
+            {% endif %}
+
+</body>
+
+</html>

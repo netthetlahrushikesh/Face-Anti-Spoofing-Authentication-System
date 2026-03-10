@@ -1,0 +1,14 @@
+torch
+torchvision
+opencv-python
+fastapi
+uvicorn
+jinja2
+python-multipart
+werkzeug
+scikit-learn
+numpy
+Pillow
+tqdm
+matplotlib
+seaborn

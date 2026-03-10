@@ -1,0 +1,37 @@
+# Python environments and caches
+.venv/
+env/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Editor settings
+.vscode/
+.idea/
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Local runtime data
+users.db
+users.db-journal
+src/face_recognition_module/encoded_faces.pickle
+src/face_recognition_module/dataset/*
+!src/face_recognition_module/dataset/.gitkeep
+
+# Training datasets and generated artifacts
+dataset/
+LCC_FASD_Kaggle_Dataset.zip
+confusion_matrix_val.png
+training_history.png
+
+# Portfolio-excluded office files
+*.pdf
+*.pptx
+*.docx

@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount the database, model, and face encodings as volumes so data persists across container restarts
+      - ./users.db:/app/users.db
+      - ./src/face_recognition_module/dataset:/app/src/face_recognition_module/dataset
+      - ./src/face_recognition_module/encoded_faces.pickle:/app/src/face_recognition_module/encoded_faces.pickle
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped

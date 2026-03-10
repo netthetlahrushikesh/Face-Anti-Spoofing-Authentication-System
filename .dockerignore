@@ -1,0 +1,32 @@
+env/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.git/
+.gitignore
+.vscode/
+
+# Large training data (not needed at runtime)
+LCC_FASD_Kaggle_Dataset.zip
+dataset/
+train_on_kaggle.ipynb
+prepare_kaggle.py
+confusion_matrix_val.png
+training_history.png
+
+# PDFs and presentations (not needed at runtime)
+*.pdf
+*.pptx
+*.docx
+
+# Local database and AI encodings are mounted via docker-compose volumes
+users.db
+users.db-journal
+src/face_recognition_module/encoded_faces.pickle
+
+# Misc
+pptx_dump.txt
+README.md
+PROJECT_DOCUMENTATION.md
+project_approach.md

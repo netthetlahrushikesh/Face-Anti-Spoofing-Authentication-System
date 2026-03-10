@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registration - Liveness Login System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <div class="login-container">
+        <div class="header">
+            <h2>Register New User</h2>
+            <p>Create credentials for the Face Anti-Spoofing App</p>
+        </div>
+
+        <!-- Error/Success Messages -->
+        {% if error %}
+        <div class="alert error">{{ error }}</div>
+        {% endif %}
+        {% if success %}
+        <div class="alert success">{{ success }}</div>
+        {% endif %}
+
+        <div class="step-card">
+            <!-- STEP 1: Details -->
+            <div id="reg-step-1">
+                <div class="input-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" required placeholder="John Doe">
+                </div>
+                <div class="input-group">
+                    <label for="username">Username (No spaces)</label>
+                    <input type="text" id="username" name="username" required placeholder="johndoe">
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required placeholder="••••••••">
+                </div>
+                <button type="button" class="btn primary-btn" onclick="startFaceCapture()">Next: Scan Face</button>
+            </div>
+
+            <!-- STEP 2: Webcam Capture -->
+            <div id="reg-step-2" class="verification-step" style="display: none;">
+                <h3>Face Registration</h3>
+                <p>We need 5 clear photos of your face.</p>
+                <div class="webcam-wrapper">
+                    <video id="webcam" autoplay playsinline></video>
+                </div>
+                <canvas id="canvas" style="display:none;"></canvas>
+                <p id="status-text" class="status-scanning">0 / 5 Captured</p>
+
+                <!-- Hidden form to submit everything -->
+                <form id="register-form" method="POST" action="/register_live">
+                    <input type="hidden" name="name" id="hidden_name">
+                    <input type="hidden" name="username" id="hidden_username">
+                    <input type="hidden" name="password" id="hidden_password">
+                    <input type="hidden" name="image1" id="img1">
+                    <input type="hidden" name="image2" id="img2">
+                    <input type="hidden" name="image3" id="img3">
+                    <input type="hidden" name="image4" id="img4">
+                    <input type="hidden" name="image5" id="img5">
+                </form>
+
+                <button id="capture-btn" class="btn scan-btn" style="margin-bottom: 10px;" onclick="capturePhoto()"
+                    disabled>Capture Photo 1</button>
+                <button type="button" class="btn back-btn" onclick="cancelRegistration()">Cancel</button>
+            </div>
+
+            <div class="footer-links" id="footer-links">
+                <a href="/">Already have an account? Login</a>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let captureCount = 0;
+        const video = document.getElementById('webcam');
+        const canvas = document.getElementById('canvas');
+        const captureBtn = document.getElementById('capture-btn');
+        const statusText = document.getElementById('status-text');
+
+        function startFaceCapture() {
+            const name = document.getElementById('name').value;
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+
+            if (!name || !user || !pass) {
+                alert("Please fill in all details first.");
+                return;
+            }
+
+            document.getElementById('hidden_name').value = name;
+            document.getElementById('hidden_username').value = user;
+            document.getElementById('hidden_password').value = pass;
+
+            document.getElementById('reg-step-1').style.display = 'none';
+            document.getElementById('footer-links').style.display = 'none';
+            document.getElementById('reg-step-2').style.display = 'block';
+
+            // Start Camera
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then((stream) => {
+                    video.srcObject = stream;
+                    captureBtn.disabled = false;
+                })
+                .catch((err) => {
+                    console.error("Camera error:", err);
+                    statusText.innerText = "Camera access denied.";
+                    statusText.className = "alert error";
+                });
+        }
+
+        function capturePhoto() {
+            captureCount++;
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const imageData = canvas.toDataURL('image/jpeg');
+            document.getElementById('img' + captureCount).value = imageData;
+
+            statusText.innerText = captureCount + " / 5 Captured";
+
+            if (captureCount < 5) {
+                captureBtn.innerText = "Capture Photo " + (captureCount + 1);
+            } else {
+                captureBtn.disabled = true;
+                captureBtn.innerText = "Saving to AI Database...";
+                statusText.innerText = "Encoding faces please wait...";
+                statusText.className = "status-scanning alert success";
+
+                // Stop camera
+                if (video.srcObject) {
+                    video.srcObject.getTracks().forEach(track => track.stop());
+                }
+
+                // Submit form
+                document.getElementById('register-form').submit();
+            }
+        }
+
+        function cancelRegistration() {
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+            }
+            document.getElementById('reg-step-2').style.display = 'none';
+            document.getElementById('reg-step-1').style.display = 'block';
+            document.getElementById('footer-links').style.display = 'block';
+            captureCount = 0;
+            captureBtn.innerText = "Capture Photo 1";
+            statusText.innerText = "0 / 5 Captured";
+            captureBtn.disabled = true;
+        }
+    </script>
+
+    </div>
+
+</body>
+
+</html>
