@@ -182,7 +182,3 @@ The following are intentionally excluded from version control for privacy and re
 
 - See [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md) for the technical project walkthrough.
 - See [project_approach.md](project_approach.md) for development notes and training strategy details.
-
-## Resume-Friendly Summary
-
-Built a secure authentication system that combines password login, real-time face recognition, and anti-spoofing detection using FastAPI, PyTorch, OpenCV, and SQLite.
