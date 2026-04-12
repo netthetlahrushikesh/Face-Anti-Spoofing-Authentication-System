@@ -182,3 +182,12 @@ The following are intentionally excluded from version control for privacy and re
 
 - See [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md) for the technical project walkthrough.
 - See [project_approach.md](project_approach.md) for development notes and training strategy details.
+- See [MODEL_EVALUATION.md](MODEL_EVALUATION.md) for the latest model metrics and analysis.
+
+## Governance and Maintenance
+
+- Contribution process: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Security reporting policy: [SECURITY.md](SECURITY.md)
+- Community standards: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- Release process: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)
+- License: [LICENSE](LICENSE)
