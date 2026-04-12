@@ -4,45 +4,136 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Liveness Login System</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <title>Dashboard — LiveAuth</title>
+    <meta name="description" content="LiveAuth dashboard — identity verified through AI liveness detection.">
     <link rel="stylesheet" href="/static/style.css">
-    <style>
-        .dashboard-container {
-            max-width: 800px;
-            margin: 50px auto;
-            padding: 30px;
-            background: #1e1e1e;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            text-align: center;
-        }
-
-        .success-icon {
-            font-size: 60px;
-            color: #4CAF50;
-            margin-bottom: 20px;
-        }
-    </style>
+    
+    <!-- PWA Manifest & iOS Support -->
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a20">
+    <link rel="apple-touch-icon" href="/static/icon-192.svg">
 </head>
 
 <body>
 
-    <div class="dashboard-container">
-        <div class="success-icon">✓</div>
-        <h1>Authentication Successful</h1>
-        <p style="font-size: 1.2rem; color: #aaa; margin: 20px 0;">
-            Welcome to the secure dashboard, <strong>{{ username }}</strong>.
-        </p>
-        <div class="alert success" style="max-width: 400px; margin: 20px auto;">
-            Your identity was verified and Face Anti-Spoofing Liveness checks have passed.
-        </div>
-
-        <a href="/logout?session_id={{ session_id }}" class="btn back-btn"
-            style="display: inline-block; margin-top: 30px; padding: 12px 30px;">Log
-            Out</a>
+    <!-- Ambient Background -->
+    <div class="ambient-bg">
+        <div class="ambient-orb"></div>
     </div>
 
-</body>
+    <!-- Dashboard Container -->
+    <div class="dashboard-container">
+        <div class="glass-panel dashboard-card">
 
+            <!-- Success Entry -->
+            <div class="success-entry">
+
+                <!-- Animated Shield -->
+                <div class="shield-icon">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/>
+                    </svg>
+                </div>
+
+                <!-- User Avatar with Initials -->
+                <div class="user-avatar" id="user-avatar"></div>
+
+                <h1 class="dashboard-greeting">Welcome, {{ username }}</h1>
+                <p class="dashboard-subtitle">Authentication successful</p>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Security Status List -->
+            <ul class="security-list" role="list">
+                <li class="security-item" role="listitem">
+                    <div class="security-icon green">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                    </div>
+                    <span class="security-label">Password Verified</span>
+                    <span class="security-value">Passed</span>
+                </li>
+                <li class="security-item" role="listitem">
+                    <div class="security-icon green">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                    </div>
+                    <span class="security-label">Face Liveness Confirmed</span>
+                    <span class="security-value">Real</span>
+                </li>
+                <li class="security-item" role="listitem">
+                    <div class="security-icon green">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                    </div>
+                    <span class="security-label">Identity Matched</span>
+                    <span class="security-value">{{ username }}</span>
+                </li>
+            </ul>
+
+            <!-- Session Info -->
+            <div class="session-info">
+                <p id="session-time"></p>
+            </div>
+
+            <!-- Sign Out -->
+            <a href="/logout?session_id={{ session_id }}" class="btn btn-secondary" id="logout-btn"
+               style="text-decoration: none;"
+               onclick="return confirm('Sign out of your session?');">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                Sign Out
+            </a>
+
+        </div><!-- /glass-panel -->
+    </div><!-- /dashboard-container -->
+
+
+    <!-- Scripts -->
+    <script>
+        // ── Generate user initials ──
+        const username = "{{ username }}";
+        const avatar = document.getElementById('user-avatar');
+        if (username) {
+            const initials = username.charAt(0).toUpperCase();
+            avatar.textContent = initials;
+        }
+
+        // ── Display current session time ──
+        const timeEl = document.getElementById('session-time');
+        function updateTime() {
+            const now = new Date();
+            const formatted = now.toLocaleString('en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            timeEl.textContent = 'Session active · ' + formatted;
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+    </script>
+    <script>
+        // Register PWA Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then(reg => console.log('PWA Service Worker registered'))
+                    .catch(err => console.log('PWA Service Worker registration failed: ', err));
+            });
+        }
+    </script>
+</body>
 </html>

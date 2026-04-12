@@ -36,14 +36,16 @@ def get_data_loaders(data_dir, batch_size=32):
     dev_dataset = datasets.ImageFolder(root=dev_dir, transform=val_eval_transform)
     eval_dataset = datasets.ImageFolder(root=eval_dir, transform=val_eval_transform)
     
-    # Calculate exact class weights as specified for the report
-    # Total = 18,827 (original sizes). Even with augmentation, the loss weights 
-    # should heavily penalize the minority class strictly based on original distribution.
-    # W_real = Total / (2 * Real)  = 18827 / (2 * 1942)  ~= 4.84
-    # W_spoof = Total / (2 * Spoof) = 18827 / (2 * 16885) ~= 0.56
+    # Dynamically compute class weights from the dataset
+    # Formula: weight_i = total_samples / (num_classes * count_of_class_i)
+    # This automatically adapts to any dataset changes (augmentation, new data)
+    class_counts = Counter(train_dataset.targets)
+    total = len(train_dataset.targets)
+    num_classes = len(class_counts)
+    class_weights = [total / (num_classes * class_counts[i]) for i in range(num_classes)]
     
-    # Label 0: Spoof, Label 1: Real
-    class_weights = [0.56, 4.84]
+    print(f"  Class distribution: {dict(class_counts)}")
+    print(f"  Computed class weights: {[f'{w:.4f}' for w in class_weights]}")
     
     # Assign weight to each sample in the dataset based on its class
     sample_weights = [class_weights[target] for target in train_dataset.targets]

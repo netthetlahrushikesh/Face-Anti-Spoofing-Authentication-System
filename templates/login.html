@@ -4,151 +4,441 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liveness Login System</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <title>Sign In — LiveAuth</title>
+    <meta name="description" content="LiveAuth — Secure authentication powered by AI liveness detection and face recognition.">
     <link rel="stylesheet" href="/static/style.css">
+    
+    <!-- PWA Manifest & iOS Support -->
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a20">
+    <link rel="apple-touch-icon" href="/static/icon-192.svg">
 </head>
 
 <body>
 
-    <div class="login-container">
-        <div class="header">
-            <h2>Secure Login System</h2>
-            <p>A.I. Anti-Spoofing & Face Recognition</p>
-        </div>
+    <!-- Ambient Background -->
+    <div class="ambient-bg">
+        <div class="ambient-orb"></div>
+    </div>
 
-        <!-- Error/Success Messages -->
-        {% if error %}
-        <div class="alert error">{{ error }}</div>
-        {% endif %}
-        {% if success %}
-        <div class="alert success">{{ success }}</div>
-        {% endif %}
+    <!-- Main Container -->
+    <div class="app-container">
+        <div class="glass-panel app-card">
 
-        <!-- STEP 1: CREDENTIALS (Shown initially) -->
-        {% if not pending_user %}
-        <div id="step-1" class="step-card">
-            {% else %}
-            <div id="step-1" class="step-card" style="display: none;">
-                {% endif %}
-                <h3>Step 1: Credentials</h3>
-                <form method="POST" action="/login">
-                    <div class="input-group">
-                        <label for="username">Username</label>
-                        <input type="text" id="username" name="username" required placeholder="Enter your username">
-                    </div>
-                    <div class="input-group">
-                        <label for="password">Password</label>
-                        <input type="password" id="password" name="password" required placeholder="••••••••">
-                    </div>
-                    <button type="submit" class="btn primary-btn">Verify Password</button>
-                </form>
-                <div class="footer-links">
-                    <a href="/register">Don't have an account? Register</a>
+            <!-- Brand -->
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.18l7 3.12v4.7c0 4.83-3.23 9.36-7 10.58-3.77-1.22-7-5.75-7-10.58V6.3l7-3.12zm-1 5.82v2h2v-2h-2zm0 4v4h2v-4h-2z"/>
+                    </svg>
                 </div>
+                <h1 class="brand-title">LiveAuth</h1>
+                <p class="brand-subtitle">AI-Powered Secure Authentication</p>
             </div>
 
-            <!-- STEP 2: FACE VERIFICATION (Shown if password is valid) -->
-            {% if pending_user %}
-            <div id="step-2" class="step-card verification-step">
-                {% else %}
-                <div id="step-2" class="step-card verification-step" style="display: none;">
-                    {% endif %}
-                    <h3>Step 2: Authenticate Identity</h3>
-                    <p>Please look directly at the camera.</p>
-
-                    <div class="webcam-wrapper">
-                        <video id="webcam" autoplay playsinline></video>
-                        <div class="scanning-beam"></div>
-                    </div>
-
-                    <canvas id="canvas" style="display:none;"></canvas>
-                    <p id="status-text" class="status-scanning">Waiting to scan...</p>
-
-                    <form id="verify-form" style="display:none;" method="GET" action="/home">
-                        <input type="hidden" name="session_id" id="session_id_input">
-                    </form>
-
-                    <button id="scan-btn" class="btn scan-btn" onclick="captureAndVerify()">Scan Face Now</button>
-                    <a href="/" class="btn back-btn"
-                        style="text-align:center; display:block; margin-top:10px;">Cancel</a>
-                </div>
-            </div>
-
-            <!-- Only load webcam logic if we are on Step 2 -->
-            {% if pending_user %}
-            <script>
-                const video = document.getElementById('webcam');
-                const canvas = document.getElementById('canvas');
-                const scanBtn = document.getElementById('scan-btn');
-                const statusText = document.getElementById('status-text');
-                const verifyForm = document.getElementById('verify-form');
-                const sessionIdInput = document.getElementById('session_id_input');
-
-                // Start Webcam
-                navigator.mediaDevices.getUserMedia({ video: true })
-                    .then((stream) => {
-                        video.srcObject = stream;
-                    })
-                    .catch((err) => {
-                        console.error("Camera error:", err);
-                        statusText.innerText = "Camera access denied or unavailable.";
-                        statusText.className = "alert error";
-                        scanBtn.disabled = true;
-                    });
-
-                function captureAndVerify() {
-                    scanBtn.disabled = true;
-                    scanBtn.innerText = "Scanning AI...";
-                    statusText.innerText = "Checking Liveness & Identity...";
-                    statusText.className = "status-scanning";
-
-                    // Draw video frame to canvas
-                    const context = canvas.getContext('2d');
-                    canvas.width = video.videoWidth;
-                    canvas.height = video.videoHeight;
-                    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-                    // Convert to base64
-                    const imageData = canvas.toDataURL('image/jpeg');
-
-                    // Send to FastAPI /verify_face endpoint
-                    fetch('/verify_face', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            image: imageData,
-                            username: "{{ pending_user }}"
-                        })
-                    })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.status === 'success') {
-                                statusText.innerHTML = data.message;
-                                statusText.className = "alert success";
-                                // Delay 2.5 seconds so user can read success message before redirecting
-                                setTimeout(() => {
-                                    sessionIdInput.value = data.session_id;
-                                    verifyForm.submit(); // submit form to /home
-                                }, 2500);
-                            } else {
-                                statusText.innerHTML = data.message;
-                                statusText.className = "alert error";
-                                scanBtn.disabled = false;
-                                scanBtn.innerText = "Try Again";
-                            }
-                        })
-                        .catch((error) => {
-                            console.error("Verification error:", error);
-                            statusText.innerText = "Network error. Server unreachable.";
-                            statusText.className = "alert error";
-                            scanBtn.disabled = false;
-                            scanBtn.innerText = "Try Again";
-                        });
-                }
-            </script>
+            <!-- Alerts -->
+            {% if error %}
+            <div class="alert error" role="alert">{{ error }}</div>
             {% endif %}
 
-</body>
+            <!-- Step Indicator -->
+            <div class="step-indicator" id="step-indicator">
+                <div class="step-dot active" id="dot-1"></div>
+                <span class="step-label active" id="label-1">Credentials</span>
+                <div class="step-dot" id="dot-2"></div>
+                <span class="step-label" id="label-2">Face Scan</span>
+            </div>
 
+            <!-- ═══════════════════════════════════════════
+                 STEP 1: CREDENTIALS
+                 ═══════════════════════════════════════════ -->
+            {% if not pending_user %}
+            <div id="step-1" class="step-content">
+            {% else %}
+            <div id="step-1" class="step-content hidden">
+            {% endif %}
+                <form method="POST" action="/login" id="login-form">
+                    <div class="form-group">
+                        <label class="form-label" for="username">Username</label>
+                        <input class="form-input" type="text" id="username" name="username" required
+                               placeholder="Enter your username" autocomplete="username" autocapitalize="off">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="password-wrapper">
+                            <input class="form-input" type="password" id="password" name="password" required
+                                   placeholder="Enter your password" autocomplete="current-password">
+                            <button type="button" class="password-toggle" onclick="togglePassword()" aria-label="Toggle password visibility">
+                                <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="login-btn">
+                        Continue
+                    </button>
+                </form>
+                <a href="/register" class="footer-link">Create an Account</a>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 STEP 2: FACE VERIFICATION (Multi-Frame)
+                 ═══════════════════════════════════════════ -->
+            {% if pending_user %}
+            <div id="step-2" class="step-content webcam-section">
+            {% else %}
+            <div id="step-2" class="step-content webcam-section hidden">
+            {% endif %}
+                <p class="status-text mb-md" style="color: var(--text-secondary);">Position your face within the frame</p>
+
+                <div class="webcam-container" id="webcam-container">
+                    <video class="webcam-video" id="webcam" autoplay playsinline></video>
+                    <div class="webcam-ring" id="webcam-ring"></div>
+
+                    <!-- Corner bracket guides -->
+                    <div class="scan-guides" id="scan-guides">
+                        <div class="scan-guide-corner tl"></div>
+                        <div class="scan-guide-corner tr"></div>
+                        <div class="scan-guide-corner bl"></div>
+                        <div class="scan-guide-corner br"></div>
+                    </div>
+
+                    <!-- Scanning beam -->
+                    <div class="scan-beam" id="scan-beam"></div>
+                </div>
+
+                <canvas id="canvas" style="display:none;"></canvas>
+
+                <!-- Multi-frame progress indicator -->
+                <div class="capture-gallery" id="frame-dots" style="display:none;">
+                    <div class="capture-dot" id="fdot-1"></div>
+                    <div class="capture-dot" id="fdot-2"></div>
+                    <div class="capture-dot" id="fdot-3"></div>
+                </div>
+
+                <p id="status-text" class="status-text">Waiting for camera...</p>
+
+                <!-- Hidden form for redirect after success -->
+                <form id="verify-form" style="display:none;" method="GET" action="/home">
+                    <input type="hidden" name="session_id" id="session_id_input">
+                </form>
+                <input type="hidden" id="pending_user_input" value="{{ pending_user or '' }}">
+
+                <button id="scan-btn" class="btn btn-primary mt-md" onclick="startMultiFrameScan()" disabled>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                    Verify Identity
+                </button>
+
+                <a href="/" class="btn btn-secondary mt-md" style="text-decoration: none;">Cancel</a>
+            </div>
+
+        </div><!-- /glass-panel -->
+    </div><!-- /app-container -->
+
+
+    <!-- ═══════════════════════════════════════════
+         SCRIPTS
+         ═══════════════════════════════════════════ -->
+
+    <!-- Password toggle -->
+    <script>
+        function togglePassword() {
+            const input = document.getElementById('password');
+            const icon = document.getElementById('eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+            } else {
+                input.type = 'password';
+                icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+            }
+        }
+    </script>
+
+    <!-- Step 2: Multi-Frame Face Verification -->
+    {% if pending_user %}
+    <script>
+        // ═══════════════════════════════════════════
+        // MULTI-FRAME VOTING SYSTEM
+        // Captures 3 frames over ~2 seconds.
+        // Requires 2/3 majority "success" to authenticate.
+        // This dramatically reduces single-frame bypass attacks.
+        // ═══════════════════════════════════════════
+
+        const TOTAL_FRAMES = 3;
+        const FRAME_INTERVAL_MS = 250;
+
+        // ── Update Step Indicator ──
+        document.getElementById('dot-1').classList.remove('active');
+        document.getElementById('dot-1').classList.add('completed');
+        document.getElementById('label-1').classList.remove('active');
+        document.getElementById('dot-2').classList.add('active');
+        document.getElementById('label-2').classList.add('active');
+
+        // ── DOM Elements ──
+        const video = document.getElementById('webcam');
+        const canvas = document.getElementById('canvas');
+        const scanBtn = document.getElementById('scan-btn');
+        const statusText = document.getElementById('status-text');
+        const verifyForm = document.getElementById('verify-form');
+        const sessionIdInput = document.getElementById('session_id_input');
+        const webcamRing = document.getElementById('webcam-ring');
+        const scanGuides = document.getElementById('scan-guides');
+        const scanBeam = document.getElementById('scan-beam');
+        const frameDots = document.getElementById('frame-dots');
+
+        // ── Start Webcam ──
+        async function initializeCamera() {
+            if (!window.isSecureContext) {
+                statusText.innerText = 'Camera requires HTTPS or localhost on mobile';
+                statusText.className = 'status-text error';
+                scanBtn.disabled = true;
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                statusText.innerText = 'Camera API not supported on this browser';
+                statusText.className = 'status-text error';
+                scanBtn.disabled = true;
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: 640, height: 480 }
+                });
+                video.srcObject = stream;
+                statusText.innerText = 'Camera ready — tap Verify Identity';
+                statusText.className = 'status-text';
+                scanBtn.disabled = false;
+                scanGuides.classList.add('active');
+            } catch (err) {
+                console.error('Camera error:', err);
+                statusText.innerText = 'Camera access denied or unavailable';
+                statusText.className = 'status-text error';
+                scanBtn.disabled = true;
+            }
+        }
+
+        initializeCamera();
+
+        // ── Capture a single frame as base64 ──
+        function captureFrame() {
+            const context = canvas.getContext('2d');
+            let width = video.videoWidth;
+            let height = video.videoHeight;
+            
+            // Keep enough facial texture for ResNet while staying mobile-tunnel friendly.
+            const MAX_DIMENSION = 640;
+            if (width > height && width > MAX_DIMENSION) {
+                height = Math.round(height * (MAX_DIMENSION / width));
+                width = MAX_DIMENSION;
+            } else if (height > width && height > MAX_DIMENSION) {
+                width = Math.round(width * (MAX_DIMENSION / height));
+                height = MAX_DIMENSION;
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(video, 0, 0, width, height);
+
+            // Keep login frames compact so mobile uploads do not stall behind the tunnel.
+            const MAX_BASE64_LENGTH = 180000;
+            for (const quality of [0.86, 0.80, 0.74]) {
+                const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                if (dataUrl.length <= MAX_BASE64_LENGTH) {
+                    return dataUrl;
+                }
+            }
+
+            return canvas.toDataURL('image/jpeg', 0.70);
+        }
+
+        // ── Verify a single frame against the backend ──
+        async function verifyFrame(imageData) {
+            try {
+                const response = await fetch('/verify_face', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image: imageData,
+                        username: "{{ pending_user }}"
+                    })
+                });
+                return await response.json();
+            } catch (error) {
+                return { status: 'error', message: 'Network error' };
+            }
+        }
+
+        // ── Sleep utility ──
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // ── Multi-Frame Voting Logic ──
+        async function startMultiFrameScan() {
+            scanBtn.disabled = true;
+            scanBtn.innerHTML = '<span class="spinner"></span> Scanning...';
+
+            // Show frame dots & activate visuals
+            frameDots.style.display = 'flex';
+            webcamRing.classList.add('scanning');
+            scanBeam.classList.add('active');
+            statusText.innerText = 'Analyzing liveness — frame 1 of ' + TOTAL_FRAMES;
+            statusText.className = 'status-text scanning';
+
+            let lastNonSuccessMessage = '';
+
+            for (let i = 0; i < TOTAL_FRAMES; i++) {
+                // Update status
+                statusText.innerText = `Analyzing — frame ${i + 1} of ${TOTAL_FRAMES}`;
+
+                // Capture frame
+                const imageData = captureFrame();
+
+                // Verify
+                const result = await verifyFrame(imageData);
+
+                // Update dot
+                const dot = document.getElementById('fdot-' + (i + 1));
+                if (result.status === 'success') {
+                    dot.classList.add('filled');
+                    scanBeam.classList.remove('active');
+                    webcamRing.classList.remove('scanning');
+                    webcamRing.classList.add('success');
+                    scanGuides.classList.add('success');
+                    statusText.innerHTML = '✓ Verified';
+                    statusText.className = 'status-text success';
+                    scanBtn.innerHTML = '✓ Identity Confirmed';
+                    scanBtn.style.background = 'var(--accent-green)';
+                    scanBtn.style.boxShadow = 'var(--shadow-glow-green)';
+
+                    setTimeout(() => {
+                        sessionIdInput.value = result.session_id;
+                        verifyForm.submit();
+                    }, 900);
+                    return;
+                } else {
+                    lastNonSuccessMessage = result.message || 'Verification failed';
+                    if (result.status === 'retry') {
+                        dot.style.background = 'rgba(255, 214, 10, 0.7)';
+                        dot.style.boxShadow = '0 0 8px rgba(255, 214, 10, 0.35)';
+                    } else {
+                        dot.style.background = 'var(--accent-red)';
+                        dot.style.boxShadow = '0 0 8px rgba(255, 69, 58, 0.4)';
+                    }
+                }
+
+                // Wait between frames (except after the last one)
+                if (i < TOTAL_FRAMES - 1) {
+                    await sleep(FRAME_INTERVAL_MS);
+                }
+            }
+
+            // ── EVALUATE RESULTS ──
+            scanBeam.classList.remove('active');
+            webcamRing.classList.remove('scanning');
+            webcamRing.classList.add('error');
+            scanGuides.classList.add('error');
+
+            let finalMsg = `✗ Verification failed after ${TOTAL_FRAMES} attempts`;
+            if (lastNonSuccessMessage) {
+                finalMsg += '<br><span style="font-size: 0.8rem; opacity: 0.75;">' + lastNonSuccessMessage + '</span>';
+            }
+            statusText.innerHTML = finalMsg;
+            statusText.className = 'status-text error';
+
+            setTimeout(() => {
+                webcamRing.classList.remove('error');
+                scanGuides.classList.remove('error');
+                scanBtn.disabled = false;
+                scanBtn.style.background = '';
+                scanBtn.style.boxShadow = '';
+                scanBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Try Again`;
+
+                for (let j = 1; j <= TOTAL_FRAMES; j++) {
+                    const d = document.getElementById('fdot-' + j);
+                    d.classList.remove('filled');
+                    d.style.background = '';
+                    d.style.boxShadow = '';
+                }
+                frameDots.style.display = 'none';
+            }, 2200);
+            return;
+            webcamRing.classList.remove('scanning');
+
+            const REQUIRED_MAJORITY = Math.ceil(TOTAL_FRAMES / 2); // 2 out of 3
+
+            if (successCount >= REQUIRED_MAJORITY && lastSuccessData) {
+                // ═══ AUTHENTICATED ═══
+                webcamRing.classList.add('success');
+                scanGuides.classList.add('success');
+                statusText.innerHTML = `✓ Verified (${successCount}/${TOTAL_FRAMES} frames passed)`;
+                statusText.className = 'status-text success';
+                scanBtn.innerHTML = '✓ Identity Confirmed';
+                scanBtn.style.background = 'var(--accent-green)';
+                scanBtn.style.boxShadow = 'var(--shadow-glow-green)';
+
+                // Redirect after delay
+                setTimeout(() => {
+                    sessionIdInput.value = lastSuccessData.session_id;
+                    verifyForm.submit();
+                }, 2000);
+
+            } else {
+                // ═══ REJECTED ═══
+                webcamRing.classList.add('error');
+                scanGuides.classList.add('error');
+
+                let msg = `✗ Verification failed (${successCount}/${TOTAL_FRAMES} frames)`;
+                if (lastFailMessage) {
+                    msg += '<br><span style="font-size: 0.8rem; opacity: 0.7;">' + lastFailMessage + '</span>';
+                }
+                statusText.innerHTML = msg;
+                statusText.className = 'status-text error';
+
+                // Reset after delay
+                setTimeout(() => {
+                    webcamRing.classList.remove('error');
+                    scanGuides.classList.remove('error');
+                    scanBtn.disabled = false;
+                    scanBtn.style.background = '';
+                    scanBtn.style.boxShadow = '';
+                    scanBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Try Again`;
+
+                    // Reset dots
+                    for (let j = 1; j <= TOTAL_FRAMES; j++) {
+                        const d = document.getElementById('fdot-' + j);
+                        d.classList.remove('filled');
+                        d.style.background = '';
+                        d.style.boxShadow = '';
+                    }
+                    frameDots.style.display = 'none';
+                }, 3000);
+            }
+        }
+    </script>
+    {% endif %}
+    <script src="/static/script.js"></script>
+    <script>
+        // Register PWA Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then(reg => console.log('PWA Service Worker registered'))
+                    .catch(err => console.log('PWA Service Worker registration failed: ', err));
+            });
+        }
+    </script>
+</body>
 </html>

@@ -11,20 +11,25 @@ class SimpleCNN(nn.Module):
         super(SimpleCNN, self).__init__()
         
         # Input size: 3 x 224 x 224
+        # Conv → BatchNorm → ReLU → Pool (standard pattern for stable training)
         self.conv_layers = nn.Sequential(
             nn.Conv2d(3, 32, kernel_size=3, padding=1),
+            nn.BatchNorm2d(32),
             nn.ReLU(),
             nn.MaxPool2d(2, 2), # 32 x 112 x 112
             
             nn.Conv2d(32, 64, kernel_size=3, padding=1),
+            nn.BatchNorm2d(64),
             nn.ReLU(),
             nn.MaxPool2d(2, 2), # 64 x 56 x 56
             
             nn.Conv2d(64, 128, kernel_size=3, padding=1),
+            nn.BatchNorm2d(128),
             nn.ReLU(),
             nn.MaxPool2d(2, 2), # 128 x 28 x 28
             
             nn.Conv2d(128, 256, kernel_size=3, padding=1),
+            nn.BatchNorm2d(256),
             nn.ReLU(),
             nn.MaxPool2d(2, 2)  # 256 x 14 x 14
         )
@@ -38,6 +43,48 @@ class SimpleCNN(nn.Module):
             nn.Linear(256 * 7 * 7, 512),
             nn.ReLU(),
             nn.Dropout(0.5), # Prevent over-fitting
+            nn.Linear(512, num_classes)
+        )
+
+    def forward(self, x):
+        features = self.conv_layers(x)
+        pooled = self.adaptive_pool(features)
+        output = self.fc_layers(pooled)
+        return output
+
+class SimpleCNNLegacy(nn.Module):
+    """
+    Original SimpleCNN without BatchNorm — for loading older .pth files
+    trained before the BatchNorm upgrade.
+    """
+    def __init__(self, num_classes=2):
+        super(SimpleCNNLegacy, self).__init__()
+        
+        self.conv_layers = nn.Sequential(
+            nn.Conv2d(3, 32, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2, 2),
+            
+            nn.Conv2d(32, 64, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2, 2),
+            
+            nn.Conv2d(64, 128, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2, 2),
+            
+            nn.Conv2d(128, 256, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2, 2)
+        )
+        
+        self.adaptive_pool = nn.AdaptiveAvgPool2d((7, 7))
+        
+        self.fc_layers = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(256 * 7 * 7, 512),
+            nn.ReLU(),
+            nn.Dropout(0.5),
             nn.Linear(512, num_classes)
         )
 

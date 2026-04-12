@@ -5,12 +5,13 @@ import numpy as np
 
 # Define paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(os.path.dirname(BASE_DIR))
 DATASET_DIR = os.path.join(BASE_DIR, "dataset")
 ENCODINGS_FILE = os.path.join(BASE_DIR, "encoded_faces.pickle")
 
-# OpenCV Haarcascade for Face Detection
-CASCADE_PATH = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-face_cascade = cv2.CascadeClassifier(CASCADE_PATH)
+# Face Detection — Caffe SSD (same as inference.py for consistency)
+PROTOTXT_PATH = os.path.join(PROJECT_ROOT, "face_detector", "deploy.prototxt")
+CAFFEMODEL_PATH = os.path.join(PROJECT_ROOT, "face_detector", "res10_300x300_ssd_iter_140000.caffemodel")
 
 # OpenFace Pre-trained Model for 128-d Embeddings
 EMBEDDER_PATH = os.path.join(BASE_DIR, "models", "openface.nn4.small2.v1.t7")
@@ -80,10 +81,31 @@ def encode_faces(target_user=None):
                     
                 gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
-                # Detect faces
-                faces = face_cascade.detectMultiScale(
-                    gray, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30)
-                )
+                # Detect faces using Caffe SSD (or fallback to Haar)
+                faces = []
+                if os.path.exists(PROTOTXT_PATH) and os.path.exists(CAFFEMODEL_PATH):
+                    detector = cv2.dnn.readNetFromCaffe(PROTOTXT_PATH, CAFFEMODEL_PATH)
+                    (ih, iw) = image.shape[:2]
+                    blob = cv2.dnn.blobFromImage(
+                        cv2.resize(image, (300, 300)), 1.0, (300, 300),
+                        (104.0, 177.0, 123.0), swapRB=False, crop=False
+                    )
+                    detector.setInput(blob)
+                    detections = detector.forward()
+                    for i in range(detections.shape[2]):
+                        conf = detections[0, 0, i, 2]
+                        if conf > 0.5:
+                            box = detections[0, 0, i, 3:7] * np.array([iw, ih, iw, ih])
+                            (x1, y1, x2, y2) = box.astype("int")
+                            x1, y1 = max(0, x1), max(0, y1)
+                            x2, y2 = min(iw, x2), min(ih, y2)
+                            fw, fh = x2 - x1, y2 - y1
+                            if fw > 20 and fh > 20:
+                                faces.append((x1, y1, fw, fh))
+                else:
+                    # Fallback to Haar Cascade
+                    haar = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+                    faces = haar.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30))
 
                 # Loop through all detected faces in the image
                 for (x, y, w, h) in faces:

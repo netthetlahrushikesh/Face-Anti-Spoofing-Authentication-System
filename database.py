@@ -22,6 +22,10 @@ def init_db():
 
 def create_user(username, name, password):
     """Creates a new user with a hashed password. Returns True if successful."""
+    # Backend password validation
+    if not password or len(password) < 6:
+        return False
+        
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     try:
@@ -38,6 +42,15 @@ def create_user(username, name, password):
         conn.close()
     return success
 
+def user_exists(username):
+    """Checks if a username is already registered. Returns True/False."""
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    c.execute('SELECT 1 FROM users WHERE username = ?', (username,))
+    exists = c.fetchone() is not None
+    conn.close()
+    return exists
+
 def verify_user(username, password):
     """Verifies a user's password. Returns a dictionary with user info if valid, else None."""
     conn = sqlite3.connect(DB_PATH)
@@ -52,6 +65,13 @@ def verify_user(username, password):
             return {"username": db_username, "name": db_name}
             
     return None
+
+def delete_user(username):
+    """Deletes a user by username. Used for rollback on failed face encoding."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("DELETE FROM users WHERE username = ?", (username,))
+    conn.commit()
+    conn.close()
 
 # Initialize the db when the module is imported
 init_db()

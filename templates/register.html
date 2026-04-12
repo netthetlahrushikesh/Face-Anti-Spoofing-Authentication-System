@@ -4,56 +4,138 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registration - Liveness Login System</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <title>Register — LiveAuth</title>
+    <meta name="description" content="Create an account with secure face enrollment for LiveAuth.">
     <link rel="stylesheet" href="/static/style.css">
+    
+    <!-- PWA Manifest & iOS Support -->
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a20">
+    <link rel="apple-touch-icon" href="/static/icon-192.svg">
 </head>
 
 <body>
 
-    <div class="login-container">
-        <div class="header">
-            <h2>Register New User</h2>
-            <p>Create credentials for the Face Anti-Spoofing App</p>
-        </div>
+    <!-- Ambient Background -->
+    <div class="ambient-bg">
+        <div class="ambient-orb"></div>
+    </div>
 
-        <!-- Error/Success Messages -->
-        {% if error %}
-        <div class="alert error">{{ error }}</div>
-        {% endif %}
-        {% if success %}
-        <div class="alert success">{{ success }}</div>
-        {% endif %}
+    <!-- Main Container -->
+    <div class="app-container">
+        <div class="glass-panel app-card">
 
-        <div class="step-card">
-            <!-- STEP 1: Details -->
-            <div id="reg-step-1">
-                <div class="input-group">
-                    <label for="name">Full Name</label>
-                    <input type="text" id="name" name="name" required placeholder="John Doe">
+            <!-- Brand -->
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
                 </div>
-                <div class="input-group">
-                    <label for="username">Username (No spaces)</label>
-                    <input type="text" id="username" name="username" required placeholder="johndoe">
-                </div>
-                <div class="input-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" name="password" required placeholder="••••••••">
-                </div>
-                <button type="button" class="btn primary-btn" onclick="startFaceCapture()">Next: Scan Face</button>
+                <h1 class="brand-title">Create Account</h1>
+                <p class="brand-subtitle">Register for LiveAuth</p>
             </div>
 
-            <!-- STEP 2: Webcam Capture -->
-            <div id="reg-step-2" class="verification-step" style="display: none;">
-                <h3>Face Registration</h3>
-                <p>We need 5 clear photos of your face.</p>
-                <div class="webcam-wrapper">
-                    <video id="webcam" autoplay playsinline></video>
-                </div>
-                <canvas id="canvas" style="display:none;"></canvas>
-                <p id="status-text" class="status-scanning">0 / 5 Captured</p>
+            <!-- Alerts -->
+            {% if error %}
+            <div class="alert error" role="alert">{{ error }}</div>
+            {% endif %}
+            {% if success %}
+            <div class="alert success" role="alert">{{ success }}</div>
+            {% endif %}
 
-                <!-- Hidden form to submit everything -->
+            <!-- Step Indicator -->
+            <div class="step-indicator" id="step-indicator">
+                <div class="step-dot active" id="dot-1"></div>
+                <span class="step-label active" id="label-1">Details</span>
+                <div class="step-dot" id="dot-2"></div>
+                <span class="step-label" id="label-2">Face Scan</span>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 STEP 1: ACCOUNT DETAILS
+                 ═══════════════════════════════════════════ -->
+            <div id="reg-step-1" class="step-content">
+                <div class="form-group">
+                    <label class="form-label" for="name">Full Name</label>
+                    <input class="form-input" type="text" id="name" name="name" required
+                           placeholder="John Doe" autocomplete="name">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="username">Username</label>
+                    <input class="form-input" type="text" id="username" name="username" required
+                           placeholder="johndoe" autocomplete="username" autocapitalize="off"
+                           pattern="[a-zA-Z0-9_]+" title="Letters, numbers, and underscores only">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <div class="password-wrapper">
+                        <input class="form-input" type="password" id="password" name="password" required
+                               placeholder="Minimum 6 characters" autocomplete="new-password" minlength="6">
+                        <button type="button" class="password-toggle" onclick="togglePassword()" aria-label="Toggle password visibility">
+                            <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" id="next-btn" onclick="startFaceCapture()">
+                    Continue to Face Scan
+                </button>
+                <a href="/" class="footer-link" id="login-link">Already have an account? Sign In</a>
+            </div>
+
+            <!-- ═══════════════════════════════════════════
+                 STEP 2: FACE ENROLLMENT
+                 ═══════════════════════════════════════════ -->
+            <div id="reg-step-2" class="step-content webcam-section hidden">
+                <p class="status-text mb-md" style="color: var(--text-secondary);">
+                    We need 5 clear photos of your face
+                </p>
+
+                <!-- Capture progress dots -->
+                <div class="capture-gallery" id="capture-dots">
+                    <div class="capture-dot" id="cdot-1"></div>
+                    <div class="capture-dot" id="cdot-2"></div>
+                    <div class="capture-dot" id="cdot-3"></div>
+                    <div class="capture-dot" id="cdot-4"></div>
+                    <div class="capture-dot" id="cdot-5"></div>
+                </div>
+
+                <!-- Webcam viewport -->
+                <div class="webcam-container" id="webcam-container">
+                    <video class="webcam-video" id="webcam" autoplay playsinline></video>
+                    <div class="webcam-ring" id="webcam-ring"></div>
+
+                    <!-- Corner guides -->
+                    <div class="scan-guides active" id="scan-guides">
+                        <div class="scan-guide-corner tl"></div>
+                        <div class="scan-guide-corner tr"></div>
+                        <div class="scan-guide-corner bl"></div>
+                        <div class="scan-guide-corner br"></div>
+                    </div>
+
+                    <!-- Shutter flash -->
+                    <div class="shutter-flash" id="shutter-flash"></div>
+                </div>
+
+                <canvas id="canvas" style="display:none;"></canvas>
+
+                <!-- Thumbnail strip -->
+                <div class="capture-thumbnails" id="capture-thumbnails">
+                    <div class="capture-thumb" id="thumb-1"><img id="thumb-img-1" alt="Capture 1"></div>
+                    <div class="capture-thumb" id="thumb-2"><img id="thumb-img-2" alt="Capture 2"></div>
+                    <div class="capture-thumb" id="thumb-3"><img id="thumb-img-3" alt="Capture 3"></div>
+                    <div class="capture-thumb" id="thumb-4"><img id="thumb-img-4" alt="Capture 4"></div>
+                    <div class="capture-thumb" id="thumb-5"><img id="thumb-img-5" alt="Capture 5"></div>
+                </div>
+
+                <p id="status-text" class="status-text">0 of 5 captured</p>
+
+                <!-- Hidden form -->
                 <form id="register-form" method="POST" action="/register_live">
                     <input type="hidden" name="name" id="hidden_name">
                     <input type="hidden" name="username" id="hidden_username">
@@ -65,75 +147,184 @@
                     <input type="hidden" name="image5" id="img5">
                 </form>
 
-                <button id="capture-btn" class="btn scan-btn" style="margin-bottom: 10px;" onclick="capturePhoto()"
-                    disabled>Capture Photo 1</button>
-                <button type="button" class="btn back-btn" onclick="cancelRegistration()">Cancel</button>
+                <button id="capture-btn" class="btn btn-primary mt-md" onclick="capturePhoto()" disabled>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <circle cx="12" cy="12" r="4"/>
+                    </svg>
+                    Capture Photo 1
+                </button>
+
+                <button type="button" class="btn btn-secondary mt-md" onclick="cancelRegistration()">
+                    Back
+                </button>
             </div>
 
-            <div class="footer-links" id="footer-links">
-                <a href="/">Already have an account? Login</a>
-            </div>
-        </div>
+        </div><!-- /glass-panel -->
+    </div><!-- /app-container -->
 
-    </div>
 
+    <!-- ═══════════════════════════════════════════
+         SCRIPTS
+         ═══════════════════════════════════════════ -->
     <script>
         let captureCount = 0;
         const video = document.getElementById('webcam');
         const canvas = document.getElementById('canvas');
         const captureBtn = document.getElementById('capture-btn');
         const statusText = document.getElementById('status-text');
+        const shutterFlash = document.getElementById('shutter-flash');
+        const webcamRing = document.getElementById('webcam-ring');
 
+        // ── Password Toggle ──
+        function togglePassword() {
+            const input = document.getElementById('password');
+            const icon = document.getElementById('eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+            } else {
+                input.type = 'password';
+                icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+            }
+        }
+
+        // ── Start Face Capture ──
         function startFaceCapture() {
-            const name = document.getElementById('name').value;
-            const user = document.getElementById('username').value;
+            const name = document.getElementById('name').value.trim();
+            const user = document.getElementById('username').value.trim();
             const pass = document.getElementById('password').value;
 
             if (!name || !user || !pass) {
-                alert("Please fill in all details first.");
+                // Brief shake of the button
+                const btn = document.getElementById('next-btn');
+                btn.style.animation = 'none';
+                btn.offsetHeight; // trigger reflow
+                btn.style.animation = 'shake 0.4s ease';
                 return;
             }
 
+            if (pass.length < 6) {
+                alert('Password must be at least 6 characters.');
+                return;
+            }
+
+            // Store values in hidden form
             document.getElementById('hidden_name').value = name;
             document.getElementById('hidden_username').value = user;
             document.getElementById('hidden_password').value = pass;
 
-            document.getElementById('reg-step-1').style.display = 'none';
-            document.getElementById('footer-links').style.display = 'none';
-            document.getElementById('reg-step-2').style.display = 'block';
+            // Transition steps
+            document.getElementById('reg-step-1').classList.add('hidden');
+            document.getElementById('login-link').classList.add('hidden');
+            document.getElementById('reg-step-2').classList.remove('hidden');
 
-            // Start Camera
-            navigator.mediaDevices.getUserMedia({ video: true })
-                .then((stream) => {
-                    video.srcObject = stream;
-                    captureBtn.disabled = false;
-                })
-                .catch((err) => {
-                    console.error("Camera error:", err);
-                    statusText.innerText = "Camera access denied.";
-                    statusText.className = "alert error";
-                });
+            // Update step indicator
+            document.getElementById('dot-1').classList.remove('active');
+            document.getElementById('dot-1').classList.add('completed');
+            document.getElementById('label-1').classList.remove('active');
+            document.getElementById('dot-2').classList.add('active');
+            document.getElementById('label-2').classList.add('active');
+
+            if (!window.isSecureContext) {
+                statusText.innerText = 'Camera requires HTTPS or localhost on mobile';
+                statusText.className = 'status-text error';
+                captureBtn.disabled = true;
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                statusText.innerText = 'Camera API not supported on this browser';
+                statusText.className = 'status-text error';
+                captureBtn.disabled = true;
+                return;
+            }
+
+            // Start camera
+            navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: 640, height: 480 }
+            })
+            .then((stream) => {
+                video.srcObject = stream;
+                captureBtn.disabled = false;
+            })
+            .catch((err) => {
+                console.error('Camera error:', err);
+                statusText.innerText = 'Camera access denied';
+                statusText.className = 'status-text error';
+            });
         }
 
+        // ── Capture Photo ──
         function capturePhoto() {
             captureCount++;
-            const context = canvas.getContext('2d');
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-            const imageData = canvas.toDataURL('image/jpeg');
+            // Trigger shutter flash
+            shutterFlash.classList.remove('flash');
+            shutterFlash.offsetHeight; // reflow
+            shutterFlash.classList.add('flash');
+
+            // Brief ring pulse
+            webcamRing.classList.add('scanning');
+            setTimeout(() => webcamRing.classList.remove('scanning'), 300);
+
+            // Draw to canvas
+            const context = canvas.getContext('2d');
+            let width = video.videoWidth;
+            let height = video.videoHeight;
+            
+            // Keep enrollment uploads compact enough for mobile while preserving facial detail.
+            const MAX_DIMENSION = 640;
+            if (width > height && width > MAX_DIMENSION) {
+                height = Math.round(height * (MAX_DIMENSION / width));
+                width = MAX_DIMENSION;
+            } else if (height > width && height > MAX_DIMENSION) {
+                width = Math.round(width * (MAX_DIMENSION / height));
+                height = MAX_DIMENSION;
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(video, 0, 0, width, height);
+
+            let imageData = '';
+            const MAX_BASE64_LENGTH = 180000;
+            for (const quality of [0.86, 0.80, 0.74]) {
+                imageData = canvas.toDataURL('image/jpeg', quality);
+                if (imageData.length <= MAX_BASE64_LENGTH) {
+                    break;
+                }
+            }
+            if (!imageData) {
+                imageData = canvas.toDataURL('image/jpeg', 0.70);
+            }
             document.getElementById('img' + captureCount).value = imageData;
 
-            statusText.innerText = captureCount + " / 5 Captured";
+            // Update progress dot
+            document.getElementById('cdot-' + captureCount).classList.add('filled');
+
+            // Update thumbnail
+            const thumb = document.getElementById('thumb-' + captureCount);
+            const thumbImg = document.getElementById('thumb-img-' + captureCount);
+            thumbImg.src = imageData;
+            thumb.classList.add('visible');
+
+            // Update status
+            statusText.innerText = captureCount + ' of 5 captured';
 
             if (captureCount < 5) {
-                captureBtn.innerText = "Capture Photo " + (captureCount + 1);
+                captureBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg> Capture Photo ${captureCount + 1}`;
             } else {
+                // All 5 captured — submit
                 captureBtn.disabled = true;
-                captureBtn.innerText = "Saving to AI Database...";
-                statusText.innerText = "Encoding faces please wait...";
-                statusText.className = "status-scanning alert success";
+                captureBtn.innerHTML = '<span class="spinner"></span> Encoding faces...';
+                statusText.innerText = 'Processing — please wait...';
+                statusText.className = 'status-text scanning';
+
+                // Green ring
+                webcamRing.classList.add('success');
 
                 // Stop camera
                 if (video.srcObject) {
@@ -141,26 +332,63 @@
                 }
 
                 // Submit form
-                document.getElementById('register-form').submit();
+                setTimeout(() => {
+                    document.getElementById('register-form').submit();
+                }, 500);
             }
         }
 
+        // ── Cancel ──
         function cancelRegistration() {
             if (video.srcObject) {
                 video.srcObject.getTracks().forEach(track => track.stop());
             }
-            document.getElementById('reg-step-2').style.display = 'none';
-            document.getElementById('reg-step-1').style.display = 'block';
-            document.getElementById('footer-links').style.display = 'block';
+
+            document.getElementById('reg-step-2').classList.add('hidden');
+            document.getElementById('reg-step-1').classList.remove('hidden');
+            document.getElementById('login-link').classList.remove('hidden');
+
+            // Reset step indicator
+            document.getElementById('dot-1').classList.add('active');
+            document.getElementById('dot-1').classList.remove('completed');
+            document.getElementById('label-1').classList.add('active');
+            document.getElementById('dot-2').classList.remove('active');
+            document.getElementById('label-2').classList.remove('active');
+
+            // Reset captures
             captureCount = 0;
-            captureBtn.innerText = "Capture Photo 1";
-            statusText.innerText = "0 / 5 Captured";
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById('cdot-' + i).classList.remove('filled');
+                document.getElementById('thumb-' + i).classList.remove('visible');
+                document.getElementById('img' + i).value = '';
+            }
+            captureBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg> Capture Photo 1`;
+            statusText.innerText = '0 of 5 captured';
+            statusText.className = 'status-text';
             captureBtn.disabled = true;
+            webcamRing.classList.remove('success', 'scanning');
         }
     </script>
 
-    </div>
+    <!-- Shake animation for validation -->
+    <style>
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25%      { transform: translateX(-6px); }
+            50%      { transform: translateX(6px); }
+            75%      { transform: translateX(-4px); }
+        }
+    </style>
 
+    <script>
+        // Register PWA Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then(reg => console.log('PWA Service Worker registered'))
+                    .catch(err => console.log('PWA Service Worker registration failed: ', err));
+            });
+        }
+    </script>
 </body>
-
 </html>
